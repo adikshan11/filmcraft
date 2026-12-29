@@ -1,0 +1,37 @@
+name: Windows automation roots check
+
+on:
+  push:
+    branches: ["ci-automation-roots-windows"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-automation:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stable Rust
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal -c rustfmt -c clippy --no-self-update
+          rustup default stable
+          rustc -V
+      - name: fmt
+        shell: bash
+        run: cargo fmt --all -- --check
+      - name: clippy automation and cli
+        if: always()
+        shell: bash
+        run: cargo clippy --locked -p filmcraft-automation -p filmcraft-cli --all-targets --no-deps -- -D warnings
+      - name: filmcraft-automation tests
+        if: always()
+        shell: bash
+        run: cargo test --locked -p filmcraft-automation -- --nocapture
+      - name: filmcraft-cli tests
+        if: always()
+        shell: bash
+        run: cargo test --locked -p filmcraft-cli -- --nocapture
